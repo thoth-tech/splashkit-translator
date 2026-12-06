@@ -1,0 +1,30 @@
+<%#
+  Shared Rust - SplashKit interface declarations and adapters
+%>
+use std::ffi::{CStr, CString};
+use std::os::raw::{c_char, c_void};
+use std::ptr;
+
+#[link(name = "SplashKit")]
+unsafe extern "C" {
+<%
+  @functions.sort_by { |function| lib_function_name_for(function) }.each do |function|
+%>
+  <%= lib_signature_for(function) %>;
+
+<%
+  end # functions.each
+%>
+  fn __sklib__free__sklib_string(value: __sklib_string);
+<%
+  @vector_types.sort.each do |type|
+    if rust_vector_element_type_supported?(type)
+%>
+  fn __sklib__free__sklib_vector_<%= type %>(value: __sklib_vector_<%= type %>);
+<%
+    end
+  end
+%>
+}
+
+<%= read_template 'implementation/mappers' %>

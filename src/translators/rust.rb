@@ -92,6 +92,30 @@ module Translators
       RUST_KEYWORDS.include?(variable_name) ? "r##{variable_name}" : variable_name
     end
 
+    def rust_function_modules
+      function_groups = {}
+      @data.each do |header_name, header_data|
+        next unless header_data.is_a?(Hash) && header_data[:functions].is_a?(Array)
+
+        group = (header_data[:group] || header_name).to_s.variable_case
+        header_data[:functions].each do |function|
+          function_groups[function.object_id] = group
+        end
+      end
+
+      modules = @functions.group_by { |function| function[:name].to_s.variable_case }
+      modules.map do |name, functions|
+        identifier = rust_variable_name(name)
+        groups = functions.filter_map { |function| function_groups[function.object_id] }.uniq.sort
+        {
+          identifier: identifier,
+          file_name: identifier.delete_prefix('r#'),
+          functions: functions.sort_by { |function| sk_function_name_for(function) },
+          group: groups.first || 'other'
+        }
+      end.sort_by { |function_module| [function_module[:group], function_module[:identifier]] }
+    end
+
     def rust_struct_field_type(type_data)
       type = lib_type_for(type_data, ignore_array: true)
       if void_pointer?(type_data)

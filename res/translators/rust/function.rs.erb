@@ -1,0 +1,89 @@
+<%#
+  Public Rust wrappers for one SplashKit function module
+%>
+use super::*;
+<%
+  @current_function_module.each do |function|
+    lib_fn_name = lib_function_name_for(function)
+    param_list  = lib_argument_list_for(function)
+    return_val  = "__skreturn = " if is_func?(function)
+    func_call   = "#{return_val}#{lib_fn_name}(#{param_list})"
+%>
+pub <%= sk_signature_for(function) %> {
+<%
+    function[:parameters].each do |param_name, param_data|
+      ptr = '*' if param_data[:is_reference]
+      mut = 'mut ' if param_data[:is_reference]
+      mapper_arg = if vector_type?(param_data)
+        param_data[:is_reference] ? "&*#{rust_variable_name(param_name)}" : "&#{rust_variable_name(param_name)}"
+      elsif param_data[:type] == 'string'
+        if param_data[:is_reference] && !param_data[:is_const]
+          "#{rust_variable_name(param_name)}.as_str()"
+        else
+          rust_variable_name(param_name)
+        end
+      else
+        "#{ptr} #{rust_variable_name(param_name)}"
+      end
+%>
+  let <%= mut%>__skparam__<%= param_name %>: <%= lib_type_for(param_data) %> = <%= lib_mapper_fn_for param_data %>(<%= mapper_arg %>);
+<%
+    end
+
+    function[:parameters].each do |param_name, param_data|
+      next unless param_data[:type] == 'string' && param_data[:is_reference] && !param_data[:is_const]
+%>
+  let __skstring_input__<%= param_name %> = __skparam__<%= param_name %>.string;
+<%
+    end
+
+    if is_func?(function)
+%>
+  let mut __skreturn: <%= sk_type_for(function[:return], is_lib: true) %>;
+<%
+    end
+%>
+  unsafe {
+    <%= func_call %>;
+  }
+
+<%
+    function[:parameters].each do |param_name, param_data|
+      next unless param_data[:is_reference] && !param_data[:is_const]
+%>
+  *<%= rust_variable_name(param_name) %> = <%= sk_mapper_fn_for param_data %>(__skparam__<%= param_name %>);
+<%
+    end
+
+    function[:parameters].each do |param_name, param_data|
+      next unless vector_type?(param_data) && (!param_data[:is_reference] || param_data[:is_const])
+%>
+  unsafe {
+    __skadapter__free_input_vector_<%= param_data[:type_parameter] %>(__skparam__<%= param_name %>);
+  }
+<%
+    end
+
+    function[:parameters].each do |param_name, param_data|
+      next unless param_data[:type] == 'string'
+%>
+  unsafe {
+<% if param_data[:is_reference] && !param_data[:is_const] %>
+    __skadapter__free_input_string_ptr(__skstring_input__<%= param_name %>);
+<% else %>
+    __skadapter__free_input_string(__skparam__<%= param_name %>);
+<% end %>
+  }
+<%
+    end
+
+    if is_func?(function)
+%>
+  return <%= sk_mapper_fn_for function[:return] %>(__skreturn);
+<%
+    end
+%>
+}
+<%
+  end
+%>
