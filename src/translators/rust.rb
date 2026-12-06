@@ -109,12 +109,23 @@ module Translators
     def parameter_list_syntax(parameters, type_conversion_fn, opts = {})
       parameters.map do |param_name, param_data|
         type = send(type_conversion_fn, param_data)
-        var = if param_data[:is_reference]
-          '&mut ' # param_data[:is_const] ? '* const ' : '* mut '
+        if !opts[:is_lib] && param_data[:type] == 'string'
+          type = if param_data[:is_reference]
+            param_data[:is_const] ? '&str' : '&mut String'
+          else
+            '&str'
+          end
+          "#{rust_variable_name(param_name)}: #{type}"
         else
-          ''
+          is_lib_reference = opts[:is_lib] && param_data[:is_reference] &&
+                             !param_data[:is_const]
+          var = if param_data[:is_reference] && (!opts[:is_lib] || is_lib_reference)
+            param_data[:is_const] && !opts[:is_lib] ? '&' : '&mut '
+          else
+            ''
+          end
+          "#{rust_variable_name(param_name)}: #{var}#{type}"
         end
-        "#{param_name.variable_case}: #{var}#{type}"
       end.join(', ')
     end
 
