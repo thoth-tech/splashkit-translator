@@ -1,0 +1,41 @@
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct __sklib_string {
+    string: *mut c_char,
+    size: u32,
+    ptr: *mut c_void,
+}
+
+fn __skadapter__to_sklib_string(value: &str) -> __sklib_string {
+    let c_string = CString::new(value)
+        .expect("Rust strings passed to SplashKit cannot contain NUL bytes");
+    assert!(c_string.as_bytes().len() <= u32::MAX as usize, "String is too large for SplashKit");
+    let size = c_string.as_bytes().len() as u32;
+    __sklib_string {
+        string: c_string.into_raw(),
+        size,
+        ptr: ptr::null_mut(),
+    }
+}
+
+unsafe fn __skadapter__free_input_string(value: __sklib_string) {
+    unsafe {
+        __skadapter__free_input_string_ptr(value.string);
+    }
+}
+
+unsafe fn __skadapter__free_input_string_ptr(value: *mut c_char) {
+    if !value.is_null() {
+        unsafe {
+            drop(CString::from_raw(value));
+        }
+    }
+}
+
+fn __skadapter__to_string(value: __sklib_string) -> String {
+    unsafe {
+        let result = CStr::from_ptr(value.string).to_string_lossy().into_owned();
+        __sklib__free__sklib_string(value);
+        result
+    }
+}
