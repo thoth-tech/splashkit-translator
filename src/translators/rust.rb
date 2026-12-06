@@ -92,6 +92,17 @@ module Translators
       RUST_KEYWORDS.include?(variable_name) ? "r##{variable_name}" : variable_name
     end
 
+    def rust_struct_field_type(type_data)
+      type = lib_type_for(type_data, ignore_array: true)
+      if void_pointer?(type_data)
+        type = '*mut c_void'
+      elsif type_data[:is_pointer]
+        type = "*mut #{type}"
+      end
+      type = "[#{type}; #{array_size_as_one_dimensional(type_data)}]" if type_data[:is_array]
+      type
+    end
+
     def rust_function_pointer_type(function_pointer)
       parameters = function_pointer[:parameters].values
                                                    .map { |parameter| lib_type_for(parameter) }
