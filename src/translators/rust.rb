@@ -57,6 +57,7 @@ module Translators
       'bool'      => 'bool',
       'char'      => 'char',
       'unsigned char'   => 'char',
+      'string' => 'String'
     }
 
     #
