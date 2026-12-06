@@ -31,6 +31,12 @@ module Translators
       constants:  :upper_case
     }
 
+    RUST_KEYWORDS = %w[
+      as break const continue crate else enum extern false fn for if impl in
+      let loop match mod move mut pub ref return self Self static struct super
+      trait true type unsafe use where while async await dyn gen
+    ].freeze
+
     #
     # Direct type map primitive data types between the adapter and library code.
     #
@@ -70,6 +76,12 @@ module Translators
 
     def sk_function_name_for(function)
       "#{function[:name].function_case}#{function[:attributes][:suffix].nil? ? '':'_'}#{function[:attributes][:suffix]}"
+    end
+
+    def rust_variable_name(name)
+      variable_name = name.to_s.variable_case
+      return "sk_#{variable_name}" if %w[crate self Self super].include?(variable_name)
+      RUST_KEYWORDS.include?(variable_name) ? "r##{variable_name}" : variable_name
     end
 
     #
