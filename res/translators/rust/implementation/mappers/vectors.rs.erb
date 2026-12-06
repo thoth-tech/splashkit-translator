@@ -1,0 +1,82 @@
+<%
+  @vector_types.each do |type|
+    next unless rust_vector_element_type_supported?(type)
+    type_name = type.tr("\s", "_")
+    sk_type = sk_type_for(type)
+    lib_type = lib_type_for(type)
+    is_string = type == 'string'
+%>
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct __sklib_vector_<%= type %> {
+    data_from_app: *mut <%= lib_type %>,
+    size_from_app: u32,
+    data_from_lib: *mut <%= lib_type %>,
+    size_from_lib: u32,
+}
+
+fn __skadapter__to_sklib_vector_<%= type %>(values: &[<%= sk_type %>]) -> __sklib_vector_<%= type %> {
+    let data: Vec<<%= lib_type %>> = values.iter().map(|value| {
+<% if is_string %>
+        __skadapter__to_sklib_string(value.as_str())
+<% else %>
+        __skadapter__to_sklib_<%= type_name %>(*value)
+<% end %>
+    }).collect();
+    let data = data.into_boxed_slice();
+    assert!(data.len() <= u32::MAX as usize, "Vector is too large for SplashKit");
+    let size = data.len() as u32;
+    let data_from_app = Box::into_raw(data) as *mut <%= lib_type %>;
+    __sklib_vector_<%= type %> {
+        data_from_app,
+        size_from_app: size,
+        data_from_lib: ptr::null_mut(),
+        size_from_lib: 0,
+    }
+}
+
+unsafe fn __skadapter__free_input_vector_<%= type %>(value: __sklib_vector_<%= type %>) {
+    if !value.data_from_app.is_null() {
+        let data = unsafe {
+            Box::from_raw(std::slice::from_raw_parts_mut(
+                value.data_from_app,
+                value.size_from_app as usize,
+            ))
+        };
+<% if is_string %>
+        for item in data.iter() {
+            unsafe {
+                __skadapter__free_input_string(*item);
+            }
+        }
+<% end %>
+        drop(data);
+    }
+}
+
+fn __skadapter__to_vector_<%= type %>(value: __sklib_vector_<%= type %>) -> Vec<<%= sk_type %>> {
+    let result = unsafe {
+        if value.size_from_lib == 0 {
+            Vec::new()
+        } else {
+            std::slice::from_raw_parts(value.data_from_lib, value.size_from_lib as usize)
+                .iter()
+                .map(|item| {
+<% if is_string %>
+                    CStr::from_ptr(item.string).to_string_lossy().into_owned()
+<% else %>
+                    __skadapter__to_<%= type_name %>(*item)
+<% end %>
+                })
+                .collect()
+        }
+    };
+    unsafe {
+        __skadapter__free_input_vector_<%= type %>(value);
+        __sklib__free__sklib_vector_<%= type %>(value);
+    }
+    result
+}
+<%
+  end
+%>
