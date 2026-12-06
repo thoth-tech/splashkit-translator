@@ -78,10 +78,27 @@ module Translators
       "#{function[:name].function_case}#{function[:attributes][:suffix].nil? ? '':'_'}#{function[:attributes][:suffix]}"
     end
 
+    def rust_vector_element_type_supported?(type)
+      direct_types_hash.key?(type) ||
+        language_types_hash.key?(type) ||
+        @enums.any? { |enum| enum[:name] == type } ||
+        @structs.any? { |struct| struct[:name] == type } ||
+        @typealiases.any? { |typealias| typealias[:name] == type }
+    end
+
     def rust_variable_name(name)
       variable_name = name.to_s.variable_case
       return "sk_#{variable_name}" if %w[crate self Self super].include?(variable_name)
       RUST_KEYWORDS.include?(variable_name) ? "r##{variable_name}" : variable_name
+    end
+
+    def rust_function_pointer_type(function_pointer)
+      parameters = function_pointer[:parameters].values
+                                                   .map { |parameter| lib_type_for(parameter) }
+                                                   .join(', ')
+      return_type = function_pointer[:return]
+      suffix = " -> #{lib_type_for(return_type)}" if return_type[:type] != 'void'
+      "Option<unsafe extern \"C\" fn(#{parameters})#{suffix}>"
     end
 
     #
@@ -120,8 +137,32 @@ module Translators
     # Handle any explicitly mapped data types
     #
     def type_exceptions(type_data, type_conversion_fn, opts = {})
-      # No exception for this type
-      return nil
+      if function_pointer?(type_data)
+        function_pointer = @function_pointers.find { |item| item[:name] == type_data[:type] }
+        return rust_function_pointer_type(function_pointer)
+      end
+
+      if void_pointer?(type_data)
+        return '__sklib_ptr' if opts[:is_lib]
+        return '*mut c_void'
+      end
+
+      if type_data[:is_pointer]
+        element_type = type_data.merge(is_pointer: false)
+        return "*mut #{lib_type_for(element_type)}" if opts[:is_lib]
+        return "*mut #{sk_type_for(element_type)}"
+      end
+
+      return nil unless vector_type?(type_data)
+
+      vector_type = type_data[:type_parameter]
+      unless rust_vector_element_type_supported?(vector_type)
+        raise "Rust vectors with element type `#{vector_type}` are not yet supported"
+      end
+
+      return "__sklib_vector_#{vector_type}" if opts[:is_lib]
+
+      "Vec<#{sk_type_for(vector_type)}>"
     end
 
   end
