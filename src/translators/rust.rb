@@ -122,15 +122,14 @@ module Translators
     # Joins the argument list using a comma
     #
     def argument_list_syntax(arguments)
-      args = arguments.map do | arg_data |
-        if arg_data[:param_data][:is_reference] # && ! arg_data[:param_data][:is_const]
+      arguments.map do |arg_data|
+        param_data = arg_data[:param_data]
+        if param_data[:is_reference] && !param_data[:is_const]
           "&mut #{arg_data[:name]}"
         else
           arg_data[:name]
         end
-      end
-
-      args.join(', ')
+      end.join(', ')
     end
 
     #
