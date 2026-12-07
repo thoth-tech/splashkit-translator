@@ -1,0 +1,60 @@
+use std::env;
+use std::path::PathBuf;
+
+fn main() {
+    println!("cargo::rerun-if-changed=build.rs");
+    println!("cargo::rerun-if-env-changed=SPLASHKIT_LIB_DIR");
+    println!("cargo::rerun-if-env-changed=HOME");
+    println!("cargo::rerun-if-env-changed=USERPROFILE");
+
+    let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    let home_dir = env::var("HOME")
+        .or_else(|_| env::var("USERPROFILE"))
+        .map(PathBuf::from)
+        .ok();
+
+    let mut search_paths: Vec<PathBuf> = Vec::new();
+
+    // Allow SplashKit lib path to be provided directly
+    if let Ok(custom_dir) = env::var("SPLASHKIT_LIB_DIR") {
+        search_paths.push(PathBuf::from(custom_dir));
+    }
+
+    match target_os.as_str() {
+        "macos" => {
+            if let Some(ref home) = home_dir {
+                search_paths.push(home.join(".splashkit/lib/macos"));
+            }
+            search_paths.push(PathBuf::from("/usr/local/lib"));
+            search_paths.push(PathBuf::from("/opt/homebrew/lib"));
+        }
+        "linux" => {
+            if let Some(ref home) = home_dir {
+                search_paths.push(home.join(".splashkit/lib/linux"));
+            }
+            search_paths.push(PathBuf::from("/usr/local/lib"));
+            search_paths.push(PathBuf::from("/usr/lib"));
+        }
+        "windows" => {
+            if let Some(ref home) = home_dir {
+                search_paths.push(home.join(".splashkit/lib/win64"));
+            }
+            if let Ok(user) = env::var("USERNAME").or_else(|_| env::var("USER")) {
+                search_paths.push(PathBuf::from(format!(
+                    "C:/msys64/home/{user}/.splashkit/lib/win64"
+                )));
+            }
+            search_paths.push(PathBuf::from("C:/msys64/mingw64/lib"));
+            search_paths.push(PathBuf::from("C:/msys64/ucrt64/lib"));
+        }
+        _ => {}
+    }
+
+    for path in search_paths {
+        if path.is_dir() {
+            println!("cargo:rustc-link-search=native={}", path.display());
+        }
+    }
+
+    println!("cargo:rustc-link-lib=dylib=SplashKit");
+}

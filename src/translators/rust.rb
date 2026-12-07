@@ -18,6 +18,7 @@ module Translators
     def render_templates
       {
         'splashkit/src/lib.rs' => read_template('lib.rs'),
+        'splashkit/build.rs' => read_template('build.rs'),
         'splashkit/Cargo.toml' => read_template('Cargo.toml')
       }
     end
