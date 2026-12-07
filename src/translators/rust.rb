@@ -13,11 +13,12 @@ module Translators
     end
 
     #
-    # Generate the splashkit module
+    # Generate the splashkit crate
     #
     def render_templates
       {
-        'splashkit.rs' => read_template('splashkit.rs')
+        'splashkit/src/lib.rs' => read_template('lib.rs'),
+        'splashkit/Cargo.toml' => read_template('Cargo.toml')
       }
     end
 
