@@ -11,7 +11,7 @@
 pub <%= sk_signature_for(function) %> {
 <%
     function[:parameters].each do |param_name, param_data|
-      ptr = '*' if param_data[:is_reference]
+      clone = '.clone()' if param_data[:is_reference]
       mut = 'mut ' if param_data[:is_reference]
       mapper_arg = if vector_type?(param_data)
         param_data[:is_reference] ? "&*#{rust_variable_name(param_name)}" : "&#{rust_variable_name(param_name)}"
@@ -22,7 +22,7 @@ pub <%= sk_signature_for(function) %> {
           rust_variable_name(param_name)
         end
       else
-        "#{ptr} #{rust_variable_name(param_name)}"
+        "#{rust_variable_name(param_name)}#{clone}"
       end
 %>
   let <%= mut%>__skparam__<%= param_name %>: <%= lib_type_for(param_data) %> = <%= lib_mapper_fn_for param_data %>(<%= mapper_arg %>);

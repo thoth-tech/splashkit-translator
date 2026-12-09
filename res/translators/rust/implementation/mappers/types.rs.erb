@@ -52,14 +52,39 @@ pub struct __sklib_<%= struct[:name] %> {
 %>
 }
 
-pub type <%= struct[:name].type_case %> = __sklib_<%= struct[:name] %>;
+#[derive(Clone)]
+pub struct <%= struct[:name].type_case %> {
+<%
+    struct[:fields].each do |field_name, field_data|
+%>
+    pub <%= field_name.field_case %>: <%= rust_struct_field_type(field_data) %>,
+<%
+    end
+%>
+}
 
 pub fn __skadapter__to_sklib_<%= struct[:name] %>(value: <%= struct[:name].type_case %>) -> __sklib_<%= struct[:name] %> {
-    value
+    __sklib_<%= struct[:name] %> {
+    <%
+        struct[:fields].each do |field_name, field_data|
+    %>
+        <%= field_name.field_case %>: value.<%= field_name.field_case %>,
+    <%
+        end
+    %>
+    }
 }
 
 pub fn __skadapter__to_<%= struct[:name] %>(value: __sklib_<%= struct[:name] %>) -> <%= struct[:name].type_case %> {
-    value
+    <%= struct[:name].type_case %> {
+    <%
+        struct[:fields].each do |field_name, field_data|
+    %>
+        <%= field_name.field_case %>: value.<%= field_name.field_case %>,
+    <%
+        end
+    %>
+    }
 }
 <%
   end
