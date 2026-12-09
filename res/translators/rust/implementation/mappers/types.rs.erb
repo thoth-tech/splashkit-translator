@@ -21,14 +21,19 @@ pub fn __skadapter__to_<%= typealias[:name] %>(value: __sklib_ptr) -> <%= typeal
 
   @enums.each do |enum|
 %>
-pub type <%= enum[:name].type_case %> = i32;
+#[derive(Clone)]
+pub struct <%= enum[:name].type_case %> {
+    raw: i32,
+}
 
 pub fn __skadapter__to_sklib_<%= enum[:name] %>(value: <%= enum[:name].type_case %>) -> i32 {
-    value
+    value.raw
 }
 
 pub fn __skadapter__to_<%= enum[:name] %>(value: i32) -> <%= enum[:name].type_case %> {
-    value
+    <%= enum[:name].type_case %> {
+        raw: value
+    }
 }
 <%
   end
