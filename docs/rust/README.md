@@ -31,7 +31,9 @@ You can create a new rust project like so:
 cargo new my_splashkit_project
 ```
 
-Inside your new Rust project, add the SplashKit rust bindings as a dependency. (Note the directory is relative to the current folder directory)
+Inside your new Rust project, add the SplashKit rust bindings as a dependency. Dependencies are added to a Rust project by listing them in the project's `Cargo.toml` file.
+
+(Note that the directory here is relative to the current folder directory)
 
 ```toml
 [package]
@@ -43,17 +45,44 @@ edition = "2024"
 splashkit = { path = "./splashkit-core/generated/rust/splashkit", version = "0.1.0" }
 ```
 
-You can now import and use the SplashKit bindings.
+You can now use the SplashKit bindings. For example, you can print lines to the console using SplashKit by editing your `src/main.rs` file to look like this:
 
 ```rust
-use splashkit::*;
-
 fn main() {
-    write_line("Hello SplashKit!");
+    splashkit::terminal::write_line("Hello world!");
+    splashkit::terminal::write_line("I made a project using SplashKit!");
 }
 ```
 
-If you have your SplashKit library installed in an uncommon place, or want to use a dev build of the library, you can provide a custom path:
+You can reduce the verbosity here by importing `write_line` at the top of your file with a `use` statement.
+
+```rust
+use splashkit::terminal::write_line;
+
+fn main() {
+    write_line("Hello world!");
+    write_line("I made a project using SplashKit!");
+}
+```
+
+Many Rust libraries provide a `prelude` module, which re-exports the most commonly used types and functions for that module to help improve ergonomics.
+We recommend that you import everything inside the `splashkit::prelude` module like so:
+
+```rust
+use splashkit::prelude::*;
+
+fn main() {
+    write_line("Hello world!");
+    write_line("I made a project using SplashKit!");
+}
+```
+
+To run your SplashKit project, you can enter the following into the terminal
+```
+cargo run
+```
+
+If you have your SplashKit library installed in an uncommon place, or want to use a dev build of the library, you can prefix the `cargo run` command with a flag that includes your custom path.
 ```shell
 SPLASHKIT_LIB_DIR="custom/path/to/splashkit" cargo run
 ```

@@ -8,14 +8,14 @@
 %>
 #[repr(C)]
 #[derive(Clone, Copy)]
-struct __sklib_vector_<%= type %> {
+pub struct __sklib_vector_<%= type %> {
     data_from_app: *mut <%= lib_type %>,
     size_from_app: u32,
     data_from_lib: *mut <%= lib_type %>,
     size_from_lib: u32,
 }
 
-fn __skadapter__to_sklib_vector_<%= type %>(values: &[<%= sk_type %>]) -> __sklib_vector_<%= type %> {
+pub fn __skadapter__to_sklib_vector_<%= type %>(values: &[<%= sk_type %>]) -> __sklib_vector_<%= type %> {
     let data: Vec<<%= lib_type %>> = values.iter().map(|value| {
 <% if is_string %>
         __skadapter__to_sklib_string(value.as_str())
@@ -35,7 +35,7 @@ fn __skadapter__to_sklib_vector_<%= type %>(values: &[<%= sk_type %>]) -> __skli
     }
 }
 
-unsafe fn __skadapter__free_input_vector_<%= type %>(value: __sklib_vector_<%= type %>) {
+pub unsafe fn __skadapter__free_input_vector_<%= type %>(value: __sklib_vector_<%= type %>) {
     if !value.data_from_app.is_null() {
         let data = unsafe {
             Box::from_raw(std::slice::from_raw_parts_mut(
@@ -54,7 +54,7 @@ unsafe fn __skadapter__free_input_vector_<%= type %>(value: __sklib_vector_<%= t
     }
 }
 
-fn __skadapter__to_vector_<%= type %>(value: __sklib_vector_<%= type %>) -> Vec<<%= sk_type %>> {
+pub fn __skadapter__to_vector_<%= type %>(value: __sklib_vector_<%= type %>) -> Vec<<%= sk_type %>> {
     let result = unsafe {
         if value.size_from_lib == 0 {
             Vec::new()

@@ -7,12 +7,12 @@
   direct_types.each do |c_type, rs_type|
     c_type = c_type.tr("\s", "_")
 %>
-fn __skadapter__to_sklib_<%= c_type %>(v: <%= rs_type %>) -> <%= rs_type %> 
+pub fn __skadapter__to_sklib_<%= c_type %>(v: <%= rs_type %>) -> <%= rs_type %> 
 {
   return v;
 }
 
-fn __skadapter__to_<%= c_type %>(v: <%= rs_type %>) -> <%= rs_type %> 
+pub fn __skadapter__to_<%= c_type %>(v: <%= rs_type %>) -> <%= rs_type %> 
 {
   return v;
 }

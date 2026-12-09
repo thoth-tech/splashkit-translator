@@ -3,47 +3,36 @@
 
 mod shared {
 <%= read_template('shared').lines.map { |line| line.strip.empty? ? "\n" : "    #{line}" }.join %>
+}
+
 <%
   rust_function_modules.group_by { |function_module| function_module[:group] }.each do |group, function_modules|
 %>
-    // SplashKit <%= group %> API
+
+// SplashKit <%= group %> API
+pub mod <%= group %> {
+    use crate::shared::*;
 <%
     function_modules.each do |function_module|
       identifier = function_module[:identifier]
       @current_function_module = function_module[:functions]
 %>
-    pub mod <%= identifier %> {
-<%= read_template('function').lines.map { |line| line.strip.empty? ? "\n" : "        #{line}" }.join %>
-    }
+
+<%= read_template('function').lines.map { |line| line.strip.empty? ? "\n" : "    #{line}" }.join %>
 <%
     end
+  %>
+}
+<%
   end
 %>
-}
 
+pub mod prelude {
 <%
   rust_function_modules.group_by { |function_module| function_module[:group] }.each do |group, function_modules|
 %>
-pub mod <%= group %> {
-<%
-    function_modules.each do |function_module|
-      identifier = function_module[:identifier]
-%>
-    pub use super::<%= identifier %>::*;
-<%
-    end
-%>
-}
-<%
-  end
-
-  rust_function_modules.each do |function_module|
-    identifier = function_module[:identifier]
-%>
-pub mod <%= identifier %> {
-    pub use super::shared::<%= identifier %>::*;
-}
-pub use shared::<%= identifier %>::*;
+    pub use crate::<%= group %>::*;
 <%
   end
 %>
+}

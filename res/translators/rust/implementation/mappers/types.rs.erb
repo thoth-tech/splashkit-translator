@@ -1,15 +1,13 @@
-type __sklib_ptr = *mut c_void;
-
 <%
   @typealiases.each do |typealias|
 %>
 pub type <%= typealias[:name].type_case %> = *mut c_void;
 
-fn __skadapter__to_sklib_<%= typealias[:name] %>(value: <%= typealias[:name].type_case %>) -> __sklib_ptr {
+pub fn __skadapter__to_sklib_<%= typealias[:name] %>(value: <%= typealias[:name].type_case %>) -> __sklib_ptr {
     value
 }
 
-fn __skadapter__to_<%= typealias[:name] %>(value: __sklib_ptr) -> <%= typealias[:name].type_case %> {
+pub fn __skadapter__to_<%= typealias[:name] %>(value: __sklib_ptr) -> <%= typealias[:name].type_case %> {
     value
 }
 <%
@@ -19,11 +17,11 @@ fn __skadapter__to_<%= typealias[:name] %>(value: __sklib_ptr) -> <%= typealias[
 %>
 pub type <%= enum[:name].type_case %> = i32;
 
-fn __skadapter__to_sklib_<%= enum[:name] %>(value: <%= enum[:name].type_case %>) -> i32 {
+pub fn __skadapter__to_sklib_<%= enum[:name] %>(value: <%= enum[:name].type_case %>) -> i32 {
     value
 }
 
-fn __skadapter__to_<%= enum[:name] %>(value: i32) -> <%= enum[:name].type_case %> {
+pub fn __skadapter__to_<%= enum[:name] %>(value: i32) -> <%= enum[:name].type_case %> {
     value
 }
 <%
@@ -45,11 +43,11 @@ pub struct __sklib_<%= struct[:name] %> {
 
 pub type <%= struct[:name].type_case %> = __sklib_<%= struct[:name] %>;
 
-fn __skadapter__to_sklib_<%= struct[:name] %>(value: <%= struct[:name].type_case %>) -> __sklib_<%= struct[:name] %> {
+pub fn __skadapter__to_sklib_<%= struct[:name] %>(value: <%= struct[:name].type_case %>) -> __sklib_<%= struct[:name] %> {
     value
 }
 
-fn __skadapter__to_<%= struct[:name] %>(value: __sklib_<%= struct[:name] %>) -> <%= struct[:name].type_case %> {
+pub fn __skadapter__to_<%= struct[:name] %>(value: __sklib_<%= struct[:name] %>) -> <%= struct[:name].type_case %> {
     value
 }
 <%
@@ -60,13 +58,13 @@ fn __skadapter__to_<%= struct[:name] %>(value: __sklib_<%= struct[:name] %>) -> 
 %>
 pub type <%= function_pointer[:name].type_case %> = <%= fn_type %>;
 
-fn __skadapter__to_sklib_<%= function_pointer[:name] %>(
+pub fn __skadapter__to_sklib_<%= function_pointer[:name] %>(
     value: <%= function_pointer[:name].type_case %>,
 ) -> <%= fn_type %> {
     value
 }
 
-fn __skadapter__to_<%= function_pointer[:name] %>(
+pub fn __skadapter__to_<%= function_pointer[:name] %>(
     value: <%= fn_type %>,
 ) -> <%= function_pointer[:name].type_case %> {
     value
