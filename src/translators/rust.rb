@@ -26,7 +26,7 @@ module Translators
     #=== internal ===
 
     RUST_IDENTIFIER_CASES = {
-      types:      :snake_case,
+      types:      :pascal_case,
       functions:  :snake_case,
       variables:  :snake_case,
       fields:     :snake_case,
