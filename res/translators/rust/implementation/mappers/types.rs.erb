@@ -1,14 +1,20 @@
 <%
   @typealiases.each do |typealias|
 %>
-pub type <%= typealias[:name].type_case %> = *mut c_void;
+
+#[derive(Clone)]
+pub struct <%= typealias[:name].type_case %> {
+    raw: *mut c_void,
+}
 
 pub fn __skadapter__to_sklib_<%= typealias[:name] %>(value: <%= typealias[:name].type_case %>) -> __sklib_ptr {
-    value
+    value.raw
 }
 
 pub fn __skadapter__to_<%= typealias[:name] %>(value: __sklib_ptr) -> <%= typealias[:name].type_case %> {
-    value
+    <%= typealias[:name].type_case %> {
+        raw: value
+    }
 }
 <%
   end

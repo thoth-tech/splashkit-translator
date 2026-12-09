@@ -20,7 +20,7 @@ pub fn __skadapter__to_sklib_vector_<%= type %>(values: &[<%= sk_type %>]) -> __
 <% if is_string %>
         __skadapter__to_sklib_string(value.as_str())
 <% else %>
-        __skadapter__to_sklib_<%= type_name %>(*value)
+        __skadapter__to_sklib_<%= type_name %>(value.clone())
 <% end %>
     }).collect();
     let data = data.into_boxed_slice();
