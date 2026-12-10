@@ -7,14 +7,16 @@
   direct_types.each do |c_type, rs_type|
     c_type = c_type.tr("\s", "_")
 %>
-pub fn __skadapter__to_sklib_<%= c_type %>(v: <%= rs_type %>) -> <%= rs_type %> 
-{
-  return v;
-}
+impl HasSklibType for <%= rs_type %> {
+    type SklibType = <%= rs_type %>;
 
-pub fn __skadapter__to_<%= c_type %>(v: <%= rs_type %>) -> <%= rs_type %> 
-{
-  return v;
+    fn to_sklib_type(self) -> Self::SklibType {
+        self
+    }
+
+    fn from_sklib_type(value: Self::SklibType) -> Self {
+        value
+    }
 }
 <%
   end

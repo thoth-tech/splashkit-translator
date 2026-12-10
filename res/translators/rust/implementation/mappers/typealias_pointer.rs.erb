@@ -7,13 +7,17 @@ pub struct <%= typealias[:name].type_case %> {
     raw: *mut c_void,
 }
 
-pub fn __skadapter__to_sklib_<%= typealias[:name] %>(value: <%= typealias[:name].type_case %>) -> __sklib_ptr {
-    value.raw
-}
+impl HasSklibType for <%= typealias[:name].type_case %> {
+    type SklibType = *mut c_void;
 
-pub fn __skadapter__to_<%= typealias[:name] %>(value: __sklib_ptr) -> <%= typealias[:name].type_case %> {
-    <%= typealias[:name].type_case %> {
-        raw: value
+    fn to_sklib_type(self) -> Self::SklibType {
+        self.raw
+    }
+
+    fn from_sklib_type(value: Self::SklibType) -> Self {
+        <%= typealias[:name].type_case %> {
+            raw: value
+        }
     }
 }
 <%

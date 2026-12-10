@@ -15,23 +15,51 @@ pub struct __sklib_vector_<%= type %> {
     size_from_lib: u32,
 }
 
-pub fn __skadapter__to_sklib_vector_<%= type %>(values: &[<%= sk_type %>]) -> __sklib_vector_<%= type %> {
-    let data: Vec<<%= lib_type %>> = values.iter().map(|value| {
+impl HasSklibType for Vec<<%= sk_type %>> {
+    type SklibType = __sklib_vector_<%= type %>;
+
+    fn to_sklib_type(self) -> Self::SklibType {
+        let data: Vec<<%= lib_type %>> = self.iter().map(|value| {
 <% if is_string %>
-        __skadapter__to_sklib_string(value.as_str())
+            value.to_string().to_sklib_type()
 <% else %>
-        __skadapter__to_sklib_<%= type_name %>(value.clone())
+            value.clone().to_sklib_type()
 <% end %>
-    }).collect();
-    let data = data.into_boxed_slice();
-    assert!(data.len() <= u32::MAX as usize, "Vector is too large for SplashKit");
-    let size = data.len() as u32;
-    let data_from_app = Box::into_raw(data) as *mut <%= lib_type %>;
-    __sklib_vector_<%= type %> {
-        data_from_app,
-        size_from_app: size,
-        data_from_lib: ptr::null_mut(),
-        size_from_lib: 0,
+        }).collect();
+        let data = data.into_boxed_slice();
+        assert!(data.len() <= u32::MAX as usize, "Vector is too large for SplashKit");
+        let size = data.len() as u32;
+        let data_from_app = Box::into_raw(data) as *mut <%= lib_type %>;
+        __sklib_vector_<%= type %> {
+            data_from_app,
+            size_from_app: size,
+            data_from_lib: ptr::null_mut(),
+            size_from_lib: 0,
+        }
+    }
+
+    fn from_sklib_type(value: Self::SklibType) -> Self {
+        let result = unsafe {
+            if value.size_from_lib == 0 {
+                Vec::new()
+            } else {
+                std::slice::from_raw_parts(value.data_from_lib, value.size_from_lib as usize)
+                    .iter()
+                    .map(|item| {
+<% if is_string %>
+                        CStr::from_ptr(item.string).to_string_lossy().into_owned()
+<% else %>
+                        <%= sk_type %>::from_sklib_type(item.clone())
+<% end %>
+                    })
+                    .collect()
+            }
+        };
+        unsafe {
+            __skadapter__free_input_vector_<%= type %>(value);
+            __sklib__free__sklib_vector_<%= type %>(value);
+        }
+        result
     }
 }
 
@@ -54,29 +82,6 @@ pub unsafe fn __skadapter__free_input_vector_<%= type %>(value: __sklib_vector_<
     }
 }
 
-pub fn __skadapter__to_vector_<%= type %>(value: __sklib_vector_<%= type %>) -> Vec<<%= sk_type %>> {
-    let result = unsafe {
-        if value.size_from_lib == 0 {
-            Vec::new()
-        } else {
-            std::slice::from_raw_parts(value.data_from_lib, value.size_from_lib as usize)
-                .iter()
-                .map(|item| {
-<% if is_string %>
-                    CStr::from_ptr(item.string).to_string_lossy().into_owned()
-<% else %>
-                    __skadapter__to_<%= type_name %>(*item)
-<% end %>
-                })
-                .collect()
-        }
-    };
-    unsafe {
-        __skadapter__free_input_vector_<%= type %>(value);
-        __sklib__free__sklib_vector_<%= type %>(value);
-    }
-    result
-}
 <%
   end
 %>

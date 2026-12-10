@@ -6,13 +6,17 @@ pub struct <%= enum[:name].type_case %> {
     raw: i32,
 }
 
-pub fn __skadapter__to_sklib_<%= enum[:name] %>(value: <%= enum[:name].type_case %>) -> i32 {
-    value.raw
-}
+impl HasSklibType for <%= enum[:name].type_case %> {
+    type SklibType = i32;
 
-pub fn __skadapter__to_<%= enum[:name] %>(value: i32) -> <%= enum[:name].type_case %> {
-    <%= enum[:name].type_case %> {
-        raw: value
+    fn to_sklib_type(self) -> Self::SklibType {
+        self.raw
+    }
+
+    fn from_sklib_type(value: Self::SklibType) -> Self {
+        <%= enum[:name].type_case %> {
+            raw: value
+        }
     }
 }
 <%

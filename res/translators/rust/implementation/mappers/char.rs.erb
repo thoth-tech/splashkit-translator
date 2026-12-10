@@ -1,17 +1,11 @@
-pub fn __skadapter__to_sklib_char(v: char) -> u8 {
-  return v as u8;
-}
+impl HasSklibType for char {
+    type SklibType = u8;
 
-pub fn __skadapter__to_char(v: u8) -> char 
-{
-  return v as char;
-}
-pub fn __skadapter__to_sklib_unsigned_char(v: char) -> u8 
-{
-  return v as u8;
-}
+    fn to_sklib_type(self) -> Self::SklibType {
+        self as u8
+    }
 
-pub fn __skadapter__to_unsigned_char(v: u8) -> char 
-{
-  return v as char;
+    fn from_sklib_type(value: Self::SklibType) -> Self {
+        value as char
+    }
 }

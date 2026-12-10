@@ -24,29 +24,33 @@ pub struct <%= struct[:name].type_case %> {
 %>
 }
 
-pub fn __skadapter__to_sklib_<%= struct[:name] %>(value: <%= struct[:name].type_case %>) -> __sklib_<%= struct[:name] %> {
-    __sklib_<%= struct[:name] %> {
+impl HasSklibType for <%= struct[:name].type_case %> {
+    type SklibType = __sklib_<%= struct[:name] %>;
+
+    fn to_sklib_type(self) -> Self::SklibType {
+        __sklib_<%= struct[:name] %> {
     <%
-        struct[:fields].each do |field_name, field_data|
+    struct[:fields].each do |field_name, field_data|
     %>
-        <%= field_name.field_case %>: value.<%= field_name.field_case %>,
+      <%= field_name.field_case %>: self.<%= field_name.field_case %>, 
     <%
-        end
+    end
     %>
     }
-}
+    }
 
-pub fn __skadapter__to_<%= struct[:name] %>(value: __sklib_<%= struct[:name] %>) -> <%= struct[:name].type_case %> {
-    <%= struct[:name].type_case %> {
-    <%
-        struct[:fields].each do |field_name, field_data|
-    %>
-        <%= field_name.field_case %>: value.<%= field_name.field_case %>,
-    <%
-        end
-    %>
+    fn from_sklib_type(value: Self::SklibType) -> Self {
+        <%= struct[:name].type_case %> {
+        <%
+            struct[:fields].each do |field_name, field_data|
+        %>
+            <%= field_name.field_case %>: value.<%= field_name.field_case %>,
+        <%
+            end
+        %>
+        }
     }
 }
 <%
-  end
+    end
 %>

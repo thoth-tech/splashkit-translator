@@ -6,15 +6,40 @@ pub struct __sklib_string {
     ptr: *mut c_void,
 }
 
-pub fn __skadapter__to_sklib_string(value: &str) -> __sklib_string {
-    let c_string = CString::new(value)
-        .expect("Rust strings passed to SplashKit cannot contain NUL bytes");
-    assert!(c_string.as_bytes().len() <= u32::MAX as usize, "String is too large for SplashKit");
-    let size = c_string.as_bytes().len() as u32;
-    __sklib_string {
-        string: c_string.into_raw(),
-        size,
-        ptr: ptr::null_mut(),
+impl HasSklibType for String {
+    type SklibType = __sklib_string;
+
+    fn to_sklib_type(self) -> Self::SklibType {
+        let c_string = CString::new(self)
+            .expect("Rust strings passed to SplashKit cannot contain NUL bytes");
+        assert!(c_string.as_bytes().len() <= u32::MAX as usize, "String is too large for SplashKit");
+        let size = c_string.as_bytes().len() as u32;
+        __sklib_string {
+            string: c_string.into_raw(),
+            size,
+            ptr: ptr::null_mut(),
+        }
+    }
+
+    fn from_sklib_type(value: Self::SklibType) -> Self {
+        unsafe {
+            let result = CStr::from_ptr(value.string).to_string_lossy().into_owned();
+            __sklib__free__sklib_string(value);
+            result
+        }
+    }
+}
+
+impl HasSklibType for &str {
+    type SklibType = __sklib_string;
+
+    fn to_sklib_type(self) -> Self::SklibType {
+        let value = self.to_string();
+        value.to_sklib_type()
+    }
+
+    fn from_sklib_type(_value: Self::SklibType) -> Self {
+        panic!("Because the lifetime of the sklib string is not known, we cannot create a &str from it.");
     }
 }
 
@@ -32,10 +57,3 @@ pub unsafe fn __skadapter__free_input_string_ptr(value: *mut c_char) {
     }
 }
 
-pub fn __skadapter__to_string(value: __sklib_string) -> String {
-    unsafe {
-        let result = CStr::from_ptr(value.string).to_string_lossy().into_owned();
-        __sklib__free__sklib_string(value);
-        result
-    }
-}

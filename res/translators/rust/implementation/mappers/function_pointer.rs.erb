@@ -6,17 +6,17 @@ pub struct <%= function_pointer[:name].type_case %> {
     raw: <%= fn_type %> 
 }
 
-pub fn __skadapter__to_sklib_<%= function_pointer[:name] %>(
-    value: <%= function_pointer[:name].type_case %>,
-) -> <%= fn_type %> {
-    value.raw
-}
+impl HasSklibType for <%= function_pointer[:name].type_case %> {
+    type SklibType = <%= fn_type %>;
 
-pub fn __skadapter__to_<%= function_pointer[:name] %>(
-    value: <%= fn_type %>,
-) -> <%= function_pointer[:name].type_case %> {
-    <%= function_pointer[:name].type_case %> {
-        raw: value
+    fn to_sklib_type(self) -> Self::SklibType {
+        self.raw
+    }
+
+    fn from_sklib_type(value: Self::SklibType) -> Self {
+        <%= function_pointer[:name].type_case %> {
+            raw: value
+        }
     }
 }
 <%

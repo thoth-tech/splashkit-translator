@@ -14,7 +14,7 @@ pub <%= sk_signature_for(function) %> {
       clone = '.clone()' if param_data[:is_reference]
       mut = 'mut ' if param_data[:is_reference]
       mapper_arg = if vector_type?(param_data)
-        param_data[:is_reference] ? "&*#{rust_variable_name(param_name)}" : "&#{rust_variable_name(param_name)}"
+        param_data[:is_reference] ? "#{rust_variable_name(param_name)}.clone()" : "#{rust_variable_name(param_name)}"
       elsif param_data[:type] == 'string'
         if param_data[:is_reference] && !param_data[:is_const]
           "#{rust_variable_name(param_name)}.as_str()"
@@ -25,7 +25,7 @@ pub <%= sk_signature_for(function) %> {
         "#{rust_variable_name(param_name)}#{clone}"
       end
 %>
-  let <%= mut%>__skparam__<%= param_name %>: <%= lib_type_for(param_data) %> = <%= lib_mapper_fn_for param_data %>(<%= mapper_arg %>);
+  let <%= mut%>__skparam__<%= param_name %> = <%= mapper_arg %>.to_sklib_type();
 <%
     end
 
@@ -50,7 +50,7 @@ pub <%= sk_signature_for(function) %> {
     function[:parameters].each do |param_name, param_data|
       next unless param_data[:is_reference] && !param_data[:is_const]
 %>
-  *<%= rust_variable_name(param_name) %> = <%= sk_mapper_fn_for param_data %>(__skparam__<%= param_name %>);
+  *<%= rust_variable_name(param_name) %> = HasSklibType::from_sklib_type(__skparam__<%= param_name %>);
 <%
     end
 
@@ -78,7 +78,7 @@ pub <%= sk_signature_for(function) %> {
 
     if is_func?(function)
 %>
-  return <%= sk_mapper_fn_for function[:return] %>(__skreturn);
+  return HasSklibType::from_sklib_type(__skreturn);
 <%
     end
 %>

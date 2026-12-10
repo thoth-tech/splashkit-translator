@@ -7,6 +7,16 @@ use std::ptr;
 
 pub type __sklib_ptr = *mut c_void;
 
+/// A trait for Rust types that can be mapped to a specific Sklib type, and vice versa.
+pub trait HasSklibType {
+    type SklibType;
+
+    /// Convert this value into it's Sklib equivalent type.
+    fn to_sklib_type(self) -> Self::SklibType;
+    /// Convert a value with a Sklib type into a Rust type
+    fn from_sklib_type(value: Self::SklibType) -> Self;
+}
+
 #[link(name = "SplashKit")]
 unsafe extern "C" {
 <%
