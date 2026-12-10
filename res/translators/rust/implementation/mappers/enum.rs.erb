@@ -1,24 +1,88 @@
 <%
   @enums.each do |enum|
+    type_name = enum[:name].type_case
+
+    enum[:description].lines do |line|
 %>
-#[derive(Clone)]
-pub struct <%= enum[:name].type_case %> {
-    raw: i32,
+/// <%= line %>
+<%
+end
+%> 
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum <%= type_name %> {
+<%
+    next_numb = 0
+
+    enum[:constants].each do |constant_key, constant_data|
+      constant_data[:description].lines do |line|
+%>
+    /// <%= line %>
+<%
+end
+      is_last = constant_key == enum[:constants].keys.last
+      has_numb = constant_data[:number].is_a? Integer
+
+      if has_numb
+        numb = " = #{constant_data[:number]}"
+        next_numb = constant_data[:number] + 1
+      else
+        numb = " = #{next_numb}"
+        next_numb += 1
+      end
+
+      constant_decl = "#{constant_key.type_case}#{numb}"
+%>
+
+    <%= constant_decl %>, 
+<%
+end
+%>
+
 }
 
-impl HasSklibType for <%= enum[:name].type_case %> {
-    type SklibType = i32;
+impl TryFrom<i32> for <%= type_name %> {
+    type Error = i32;
 
-    fn to_sklib_type(self) -> Self::SklibType {
-        self.raw
-    }
+    fn try_from(value: i32) -> Result<Self, <Self as TryFrom<i32>>::Error> {
+        match value {
 
-    fn from_sklib_type(value: Self::SklibType) -> Self {
-        <%= enum[:name].type_case %> {
-            raw: value
+<%
+    enum[:constants].each do |constant_key, constant_data|
+      is_last = constant_key == enum[:constants].keys.last
+      has_numb = constant_data[:number].is_a? Integer
+
+      if has_numb
+        numb = "#{constant_data[:number]}"
+        next_numb = constant_data[:number] + 1
+      else
+        numb = "#{next_numb}"
+        next_numb += 1
+      end
+
+      int_to_enum_branch = "#{numb} => Ok(Self::#{constant_key.type_case})"
+%>
+            <%= int_to_enum_branch %>, 
+<%
+end
+%>
+            other => Err(other),
         }
     }
 }
+
+impl HasSklibType for <%= type_name %> {
+    type SklibType = i32;
+
+    fn to_sklib_type(self) -> Self::SklibType {
+        self as Self::SklibType
+    }
+
+    fn from_sklib_type(value: Self::SklibType) -> Self {
+        value.try_into().unwrap()
+    }
+}
+
 <%
   end
 %>
