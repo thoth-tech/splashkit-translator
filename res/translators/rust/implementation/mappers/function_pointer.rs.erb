@@ -1,0 +1,24 @@
+<%
+  @function_pointers.each do |function_pointer|
+    fn_type = rust_function_pointer_type(function_pointer)
+%>
+pub struct <%= function_pointer[:name].type_case %> {
+    raw: <%= fn_type %> 
+}
+
+pub fn __skadapter__to_sklib_<%= function_pointer[:name] %>(
+    value: <%= function_pointer[:name].type_case %>,
+) -> <%= fn_type %> {
+    value.raw
+}
+
+pub fn __skadapter__to_<%= function_pointer[:name] %>(
+    value: <%= fn_type %>,
+) -> <%= function_pointer[:name].type_case %> {
+    <%= function_pointer[:name].type_case %> {
+        raw: value
+    }
+}
+<%
+  end
+%>
