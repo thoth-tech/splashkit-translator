@@ -186,7 +186,8 @@ module Translators
     def type_exceptions(type_data, type_conversion_fn, opts = {})
       if function_pointer?(type_data)
         function_pointer = @function_pointers.find { |item| item[:name] == type_data[:type] }
-        return rust_function_pointer_type(function_pointer)
+        return rust_function_pointer_type(function_pointer) if opts[:is_lib]
+        return function_pointer[:name].type_case
       end
 
       if void_pointer?(type_data)
