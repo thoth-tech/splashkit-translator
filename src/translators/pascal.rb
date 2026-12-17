@@ -28,6 +28,18 @@ module Translators
       fields:     :camel_case,
       constants:  :upper_case
     }
+
+    # Turbo and Object Pascal keywords (separated by blank line).
+    PASCAL_KEYWORDS = %w[
+      and array asm begin break case const constructor continue destructor div do downto
+      else end false file for function goto if implementation in inline interface label
+      mod nil not object of on operator or packed procedure program record repeat set shl
+      shr string then to true type unit until uses var while with xor
+
+      as class constref dispose except exit exports finalization finally inherited initialization
+      is library new out property raise self threadvar try
+    ].freeze
+
     DIRECT_TYPES = {
       'int8_t'          => 'Char',
       'int'             => 'Integer',
@@ -97,6 +109,16 @@ module Translators
       # Return the formatted enum in Pascal syntax
       "public enum {#{formatted_values}}"
     end
+
+    #
+    # Prepends sk_ to variable name, if necessary, to not conflict with Pascal keywords
+    #
+    def pascal_variable_name(name)
+      variable_name = name.to_s.variable_case
+      # important to downcase since Pascal keywords are case insensitive
+      return "sk_#{variable_name}" if PASCAL_KEYWORDS.include?(variable_name.downcase)
+      variable_name
+    end
     
     #
     # Convert a list of parameters to a Pascal parameter list
@@ -109,7 +131,7 @@ module Translators
         if param_data[:is_reference]
           var = param_data[:is_const] ? 'const ' : 'var '
         end
-        "#{var}#{param_name.variable_case}: #{type}"
+        "#{var}#{pascal_variable_name(param_name)}: #{type}"
       end.join('; ')
     end
 
